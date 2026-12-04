@@ -1,0 +1,54 @@
+{
+  "pages": [
+    {
+      "page_number": 1,
+      "text": "AskMyDocs Architecture and Ingestion\n\nAskMyDocs is a Retrieval-Augmented Generation (RAG) web application built on FastAPI, PostgreSQL with pgvector, Celery, Redis, and Next.js. Uploaded PDF documents are validated for PDF magic bytes and a 20 MB maximum file size before being stored on disk and queued to Celery workers.\n\nEach page is extracted with PyMuPDF. If a PDF contains fewer than 10 non-whitespace characters across all pages, it is classified as a scanned or image-only PDF and marked failed with an actionable error message."
+    },
+    {
+      "page_number": 2,
+      "text": "Chunking Strategy and Vector Indexing\n\nExtracted page text is split into overlapping chunks targeting 800 tokens with 15% overlap, preferring paragraph boundaries so semantic units remain intact. Chunks never span across page boundaries so every chunk maps to an exact page_number for citations.\n\nEmbeddings are generated locally using sentence-transformers (all-MiniLM-L6-v2, 384 dimensions, L2-normalized) and stored in PostgreSQL chunks.embedding with an HNSW index using vector_cosine_ops."
+    },
+    {
+      "page_number": 3,
+      "text": "Authentication, Isolation, and Rate Limiting\n\nUser accounts use bcrypt password hashing and HS256 JWT access tokens. Every retrieval query enforces Chunk.user_id == current_user.id at the SQL level so no user can ever retrieve another user's document chunks, even when filtering by document_ids.\n\nPer-user sliding-window rate limiting is backed by Redis (30 requests per minute by default) to protect upload and streaming question-answering endpoints."
+    },
+    {
+      "page_number": 4,
+      "text": "Chat Experience, Follow-up Rewriting, and Streaming\n\nConversations and messages are persisted in PostgreSQL, with assistant messages storing JSONB source citations. When a user asks a follow-up question, the query rewriter resolves pronouns and prior context into a standalone search query before vector retrieval.\n\nAnswers are streamed over Server-Sent Events (SSE) with separate sources, token, and done events, and the prompt enforces 'I couldn't find this in your documents.' when context is absent."
+    }
+  ],
+  "questions": [
+    {
+      "question": "What is the maximum allowed PDF file size for uploads?",
+      "expected_page": 1
+    },
+    {
+      "question": "How does AskMyDocs detect scanned or image-only PDFs?",
+      "expected_page": 1
+    },
+    {
+      "question": "What embedding model and vector index type are used in PostgreSQL?",
+      "expected_page": 2
+    },
+    {
+      "question": "Why do chunks never cross page boundaries?",
+      "expected_page": 2
+    },
+    {
+      "question": "How is multi-tenant data isolation enforced during retrieval?",
+      "expected_page": 3
+    },
+    {
+      "question": "What is the default per-user rate limit and how is it backed?",
+      "expected_page": 3
+    },
+    {
+      "question": "How are follow-up questions handled before vector search?",
+      "expected_page": 4
+    },
+    {
+      "question": "What response is returned when the answer is not in the documents?",
+      "expected_page": 4
+    }
+  ]
+}
